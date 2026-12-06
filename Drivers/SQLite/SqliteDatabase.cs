@@ -6,9 +6,7 @@ using MyAPP.Drivers.SQLite.Tables;
 
 namespace MyAPP.Drivers.SQLite;
 
-/// <summary>
 /// Контекст базы данных SQLite. Хранит строку подключения и единый Mutex для всех операций.
-/// </summary>
 public class SqliteDatabase : IDatabase
 {
     private readonly string _connectionString;

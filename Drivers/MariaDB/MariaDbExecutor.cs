@@ -2,10 +2,8 @@ using MySqlConnector;
 
 namespace MyAPP.Drivers.MariaDB;
 
-/// <summary>
 /// Выполняет SQL-запросы к MariaDB для сущностей типа <typeparamref name="T"/>.
 /// Для каждой операции клонирует эталонное соединение (без Mutex).
-/// </summary>
 public class MariaDbExecutor<T>
 {
     private readonly MySqlConnection _prototypeConnection;

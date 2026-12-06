@@ -1,0 +1,12 @@
+C:\С#\Новая папка (2)\MyAPI\Common\bin\Debug\net10.0\Common.deps.json
+C:\С#\Новая папка (2)\MyAPI\Common\bin\Debug\net10.0\Common.dll
+C:\С#\Новая папка (2)\MyAPI\Common\bin\Debug\net10.0\Common.pdb
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.GeneratedMSBuildEditorConfig.editorconfig
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.AssemblyInfoInputs.cache
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.AssemblyInfo.cs
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.csproj.CoreCompileInputs.cache
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.sourcelink.json
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.dll
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\refint\Common.dll
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\Common.pdb
+C:\С#\Новая папка (2)\MyAPI\Common\obj\Debug\net10.0\ref\Common.dll

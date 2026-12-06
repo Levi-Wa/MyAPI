@@ -6,9 +6,8 @@ using MyAPP.Drivers.MariaDB.Tables;
 
 namespace MyAPP.Drivers.MariaDB;
 
-/// <summary>
+
 /// Контекст базы данных MariaDB. Хранит эталонное соединение для клонирования.
-/// </summary>
 public class MariaDbDatabase : IDatabase
 {
     private readonly MySqlConnection _prototypeConnection;
