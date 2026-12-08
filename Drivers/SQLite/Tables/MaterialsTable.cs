@@ -3,8 +3,10 @@ using MyAPP.Common.DB.IDBUnits;
 
 namespace MyAPP.Drivers.SQLite.Tables;
 
+// Реализация работы со справочником материалов (materials) для SQLite через интерфейс IMaterials
 public class MaterialsTable : IMaterials
 {
+    // SQL-скрипт создания таблицы материалов (связана внешним ключом unit_id с таблицей units_measure)
     internal const string CreateSql = """
         CREATE TABLE IF NOT EXISTS materials (
             catalog_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,6 +20,7 @@ public class MaterialsTable : IMaterials
         );
         """;
 
+    // Исполнитель SQL-запросов для сущностей типа Materials
     private readonly SqliteExecutor<Materials> _executor;
 
     public MaterialsTable(SqliteExecutor<Materials> executor)
@@ -25,6 +28,7 @@ public class MaterialsTable : IMaterials
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
     }
 
+    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException)
     public bool Add(Materials material) => throw new NotImplementedException();
     public Materials? GetById(int catalogId) => throw new NotImplementedException();
     public List<Materials> GetAll() => throw new NotImplementedException();

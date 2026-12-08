@@ -3,8 +3,10 @@ using MyAPP.Common.DB.IDBUnits;
 
 namespace MyAPP.Drivers.MariaDB.Tables;
 
+// Реализация работы с таблицей движения материалов (material_movements) для MariaDB через интерфейс IMaterialMovements
 public class MaterialMovementsTable : IMaterialMovements
 {
+    // SQL-скрипт создания таблицы движений: при удалении документа строки удаляются каскадно (ON DELETE CASCADE), а материал удалить нельзя (ON DELETE RESTRICT)
     internal const string CreateSql = """
         CREATE TABLE IF NOT EXISTS material_movements (
             record_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -18,6 +20,7 @@ public class MaterialMovementsTable : IMaterialMovements
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         """;
 
+    // Исполнитель SQL-запросов для сущностей типа MaterialMovements
     private readonly MariaDbExecutor<MaterialMovements> _executor;
 
     public MaterialMovementsTable(MariaDbExecutor<MaterialMovements> executor)
@@ -25,6 +28,7 @@ public class MaterialMovementsTable : IMaterialMovements
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
     }
 
+    // Методы интерфейса IMaterialMovements (пока заглушки с NotImplementedException)
     public bool Add(MaterialMovements movement) => throw new NotImplementedException();
     public MaterialMovements? GetById(int recordId) => throw new NotImplementedException();
     public List<MaterialMovements> GetAll() => throw new NotImplementedException();

@@ -3,8 +3,10 @@ using MyAPP.Common.DB.IDBUnits;
 
 namespace MyAPP.Drivers.SQLite.Tables;
 
+// Реализация работы с таблицей документов (documents) для SQLite через интерфейс IDocuments
 public class DocumentsTable : IDocuments
 {
+    // SQL-скрипт создания таблицы документов (связана внешним ключом FOREIGN KEY с таблицей counterparties)
     internal const string CreateSql = """
         CREATE TABLE IF NOT EXISTS documents (
             document_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -16,6 +18,7 @@ public class DocumentsTable : IDocuments
         );
         """;
 
+    // Исполнитель SQL-запросов для сущностей типа Documents
     private readonly SqliteExecutor<Documents> _executor;
 
     public DocumentsTable(SqliteExecutor<Documents> executor)
@@ -23,6 +26,7 @@ public class DocumentsTable : IDocuments
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
     }
 
+    // Методы интерфейса IDocuments (пока заглушки с NotImplementedException — SQL-запросы ещё не дописаны)
     public bool Add(Documents document) => throw new NotImplementedException();
     public Documents? GetById(int documentId) => throw new NotImplementedException();
     public List<Documents> GetAll() => throw new NotImplementedException();

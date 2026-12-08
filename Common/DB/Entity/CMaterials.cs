@@ -2,9 +2,13 @@ using System.Text.RegularExpressions;
 
 namespace MyAPP.Common.DB.Entity;
 
+// Сущность «Материал» — C#-модель строки из справочника materials
 public class Materials
 {
+    // Обязательный первичный ключ материала в каталоге (required uint)
     public required uint CatalogId {get; set;}
+
+    // Приватные поля и константные Regex-шаблоны валидации для каждого свойства
     private string catalogNumber = string.Empty;
     private const string catalog_numberPattern = @"^[А-Яа-яA-Za-z0-9\-]{1,20}$";
 
@@ -23,6 +27,7 @@ public class Materials
     private decimal stockNorm;
     private const string stock_normPattern = @"^\d{1,10}([.,]\d{1,4})?$";
 
+    // Каталожный номер / артикул (до 20 символов: буквы, цифры, дефис)
     public string CatalogNumber
     {
         get
@@ -43,6 +48,7 @@ public class Materials
         }
     }
 
+    // Наименование материала (до 100 символов)
     public string Name
     {
         get
@@ -63,6 +69,7 @@ public class Materials
         }
     }
 
+    // Марка / сорт материала (до 50 символов)
     public string Grade
     {
         get
@@ -83,6 +90,7 @@ public class Materials
         }
     }
 
+    // Размер / профиль (допускает буквы, цифры, пробелы, дефис, точку и знаки умножения '×' / 'x')
     public string ProfileSize
     {
         get
@@ -103,6 +111,7 @@ public class Materials
         }
     }
 
+    // Идентификатор единицы измерения (внешний ключ на таблицу units_measure)
     public int UnitId
     {
         get
@@ -123,6 +132,7 @@ public class Materials
         }
     }
 
+    // Норма складского запаса (неотрицательное десятичное число, до 4 знаков после запятой)
     public decimal StockNorm
     {
         get

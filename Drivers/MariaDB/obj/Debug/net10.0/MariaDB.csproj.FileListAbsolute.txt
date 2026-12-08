@@ -14,3 +14,19 @@ C:\С#\Новая папка (2)\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB
 C:\С#\Новая папка (2)\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\refint\MariaDB.dll
 C:\С#\Новая папка (2)\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.pdb
 C:\С#\Новая папка (2)\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\ref\MariaDB.dll
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\bin\Debug\net10.0\MariaDB.deps.json
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\bin\Debug\net10.0\MariaDB.dll
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\bin\Debug\net10.0\MariaDB.pdb
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\bin\Debug\net10.0\Common.dll
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\bin\Debug\net10.0\Common.pdb
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.csproj.AssemblyReference.cache
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.GeneratedMSBuildEditorConfig.editorconfig
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.AssemblyInfoInputs.cache
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.AssemblyInfo.cs
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.csproj.CoreCompileInputs.cache
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.sourcelink.json
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.csproj.Up2Date
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.dll
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\refint\MariaDB.dll
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\MariaDB.pdb
+D:\С#\MyAPI\MyAPI\Drivers\MariaDB\obj\Debug\net10.0\ref\MariaDB.dll

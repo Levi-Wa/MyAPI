@@ -3,8 +3,10 @@ using MyAPP.Common.DB.IDBUnits;
 
 namespace MyAPP.Drivers.SQLite.Tables;
 
+// Реализация работы с таблицей движения материалов (material_movements) для SQLite через интерфейс IMaterialMovements
 public class MaterialMovementsTable : IMaterialMovements
 {
+    // SQL-скрипт создания таблицы движений: ON DELETE CASCADE удалит строки при удалении документа, ON DELETE RESTRICT запретит удалять используемый материал
     internal const string CreateSql = """
         CREATE TABLE IF NOT EXISTS material_movements (
             record_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,6 +20,7 @@ public class MaterialMovementsTable : IMaterialMovements
         );
         """;
 
+    // Исполнитель SQL-запросов для сущностей типа MaterialMovements
     private readonly SqliteExecutor<MaterialMovements> _executor;
 
     public MaterialMovementsTable(SqliteExecutor<MaterialMovements> executor)
@@ -25,6 +28,7 @@ public class MaterialMovementsTable : IMaterialMovements
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
     }
 
+    // Методы интерфейса IMaterialMovements (пока заглушки с NotImplementedException)
     public bool Add(MaterialMovements movement) => throw new NotImplementedException();
     public MaterialMovements? GetById(int recordId) => throw new NotImplementedException();
     public List<MaterialMovements> GetAll() => throw new NotImplementedException();

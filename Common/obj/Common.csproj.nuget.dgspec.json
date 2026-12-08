@@ -1,32 +1,25 @@
 {
   "format": 1,
   "restore": {
-    "C:\\С#\\Новая папка (2)\\MyAPI\\Common\\Common.csproj": {}
+    "D:\\С#\\MyAPI\\MyAPI\\Common\\Common.csproj": {}
   },
   "projects": {
-    "C:\\С#\\Новая папка (2)\\MyAPI\\Common\\Common.csproj": {
+    "D:\\С#\\MyAPI\\MyAPI\\Common\\Common.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\С#\\Новая папка (2)\\MyAPI\\Common\\Common.csproj",
+        "projectUniqueName": "D:\\С#\\MyAPI\\MyAPI\\Common\\Common.csproj",
         "projectName": "Common",
-        "projectPath": "C:\\С#\\Новая папка (2)\\MyAPI\\Common\\Common.csproj",
-        "packagesPath": "C:\\Users\\Levichan\\.nuget\\packages\\",
-        "outputPath": "C:\\С#\\Новая папка (2)\\MyAPI\\Common\\obj\\",
+        "projectPath": "D:\\С#\\MyAPI\\MyAPI\\Common\\Common.csproj",
+        "packagesPath": "C:\\Users\\Levi_\\.nuget\\packages\\",
+        "outputPath": "D:\\С#\\MyAPI\\MyAPI\\Common\\obj\\",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\Levichan\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "C:\\Users\\Levi_\\AppData\\Roaming\\NuGet\\NuGet.Config"
         ],
         "originalTargetFrameworks": [
           "net10.0"
         ],
         "sources": {
-          "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {

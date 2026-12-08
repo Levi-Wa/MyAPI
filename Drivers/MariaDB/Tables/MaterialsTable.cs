@@ -3,8 +3,10 @@ using MyAPP.Common.DB.IDBUnits;
 
 namespace MyAPP.Drivers.MariaDB.Tables;
 
+// Реализация работы со справочником материалов (materials) для MariaDB через интерфейс IMaterials
 public class MaterialsTable : IMaterials
 {
+    // SQL-скрипт создания таблицы материалов (связана внешним ключом unit_id с таблицей units_measure)
     internal const string CreateSql = """
         CREATE TABLE IF NOT EXISTS materials (
             catalog_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -18,6 +20,7 @@ public class MaterialsTable : IMaterials
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         """;
 
+    // Исполнитель SQL-запросов для сущностей типа Materials
     private readonly MariaDbExecutor<Materials> _executor;
 
     public MaterialsTable(MariaDbExecutor<Materials> executor)
@@ -25,6 +28,7 @@ public class MaterialsTable : IMaterials
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
     }
 
+    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException)
     public bool Add(Materials material) => throw new NotImplementedException();
     public Materials? GetById(int catalogId) => throw new NotImplementedException();
     public List<Materials> GetAll() => throw new NotImplementedException();

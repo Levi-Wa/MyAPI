@@ -14,3 +14,19 @@ C:\С#\Новая папка (2)\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.d
 C:\С#\Новая папка (2)\MyAPI\Drivers\SQLite\obj\Debug\net10.0\refint\SQLite.dll
 C:\С#\Новая папка (2)\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.pdb
 C:\С#\Новая папка (2)\MyAPI\Drivers\SQLite\obj\Debug\net10.0\ref\SQLite.dll
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\bin\Debug\net10.0\SQLite.deps.json
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\bin\Debug\net10.0\SQLite.dll
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\bin\Debug\net10.0\SQLite.pdb
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\bin\Debug\net10.0\Common.dll
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\bin\Debug\net10.0\Common.pdb
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.csproj.AssemblyReference.cache
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.GeneratedMSBuildEditorConfig.editorconfig
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.AssemblyInfoInputs.cache
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.AssemblyInfo.cs
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.csproj.CoreCompileInputs.cache
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.sourcelink.json
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.csproj.Up2Date
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.dll
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\refint\SQLite.dll
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\SQLite.pdb
+D:\С#\MyAPI\MyAPI\Drivers\SQLite\obj\Debug\net10.0\ref\SQLite.dll

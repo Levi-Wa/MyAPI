@@ -2,22 +2,23 @@ using Microsoft.Data.Sqlite;
 
 namespace MyAPP.Drivers.SQLite;
 
-/// <summary>
-/// Выполняет SQL-запросы к SQLite для сущностей типа <typeparamref name="T"/>.
-/// Все операции последовательно синхронизируются общим Mutex.
-/// </summary>
+// Универсальный исполнитель SQL-запросов к SQLite для конкретной сущности типа T (например, Materials или Documents).
+// Все операции последовательно синхронизируются общим Mutex, чтобы потоки не конфликтовали при доступе к файлу БД.
 public class SqliteExecutor<T>
 {
     private readonly string _connectionString;
     private readonly Mutex _mutex;
+    // Необязательные колбэки (Action?) для уведомления SqliteDatabase о начале и завершении каждого запроса
     private readonly Action? _beginOperation;
     private readonly Action? _endOperation;
 
+    // Публичный конструктор без колбэков жизненного цикла (вызывает internal-конструктор с null)
     public SqliteExecutor(string connectionString, Mutex mutex)
         : this(connectionString, mutex, null, null)
     {
     }
 
+    // Основной внутренний конструктор, принимающий строку подключения, общий мьютекс и методы BeginOperation/EndOperation
     internal SqliteExecutor(
         string connectionString,
         Mutex mutex,
@@ -33,6 +34,7 @@ public class SqliteExecutor<T>
         _endOperation = endOperation;
     }
 
+    // Выполняет SELECT и возвращает список объектов типа T; mapper преобразует строку SqliteDataReader в объект T
     public List<T> ExecuteReadList(
         string sql,
         Func<SqliteDataReader, T> mapper,
@@ -70,6 +72,7 @@ public class SqliteExecutor<T>
         }
     }
 
+    // Выполняет SELECT и возвращает первую найденную запись типа T или null (default), если строка не найдена
     public T? ExecuteReadSingle(
         string sql,
         Func<SqliteDataReader, T> mapper,
@@ -105,6 +108,7 @@ public class SqliteExecutor<T>
         }
     }
 
+    // Выполняет INSERT / UPDATE / DELETE и возвращает число изменённых строк
     public int ExecuteWrite(string sql, List<SqliteParameter>? parameters = null)
     {
         _beginOperation?.Invoke();
@@ -128,6 +132,7 @@ public class SqliteExecutor<T>
         }
     }
 
+    // Выполняет скалярный запрос (одно значение, например COUNT(*) или SUM) и преобразует ответ (object?) в TResult через converter
     public TResult ExecuteScalar<TResult>(
         string sql,
         Func<object?, TResult> converter,
@@ -156,6 +161,7 @@ public class SqliteExecutor<T>
         }
     }
 
+    // Открывает новое подключение к файлу SQLite и включает внешние ключи + таймаут ожидания блокировки на уровне этого подключения
     private SqliteConnection OpenConnection()
     {
         var connection = new SqliteConnection(_connectionString);
@@ -176,6 +182,7 @@ public class SqliteExecutor<T>
         }
     }
 
+    // Создаёт SqliteCommand с текстом SQL и параметрами; null в C# заменяет на DBNull.Value (SQL NULL)
     private static SqliteCommand CreateCommand(
         SqliteConnection connection,
         string sql,
