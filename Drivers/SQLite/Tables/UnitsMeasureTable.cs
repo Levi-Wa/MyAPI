@@ -15,15 +15,7 @@ public class UnitsMeasureTable : IUnitsMeasure
         );
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа UnitsMeasure
-    private readonly SqliteExecutor<UnitsMeasure> _executor;
-
-    public UnitsMeasureTable(SqliteExecutor<UnitsMeasure> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса IUnitsMeasure (пока заглушки с NotImplementedException)
+    // Методы интерфейса IUnitsMeasure (пока заглушки с NotImplementedException — далее будут вызывать DAO.Instance)
     public bool Add(UnitsMeasure unit) => throw new NotImplementedException();
     public UnitsMeasure? GetById(int unitId) => throw new NotImplementedException();
     public List<UnitsMeasure> GetAll() => throw new NotImplementedException();

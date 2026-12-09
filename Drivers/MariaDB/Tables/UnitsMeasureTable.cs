@@ -15,15 +15,7 @@ public class UnitsMeasureTable : IUnitsMeasure
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа UnitsMeasure
-    private readonly MariaDbExecutor<UnitsMeasure> _executor;
-
-    public UnitsMeasureTable(MariaDbExecutor<UnitsMeasure> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса IUnitsMeasure (пока заглушки с NotImplementedException)
+    // Методы интерфейса IUnitsMeasure (пока заглушки с NotImplementedException — далее будут вызывать DAO.Instance)
     public bool Add(UnitsMeasure unit) => throw new NotImplementedException();
     public UnitsMeasure? GetById(int unitId) => throw new NotImplementedException();
     public List<UnitsMeasure> GetAll() => throw new NotImplementedException();

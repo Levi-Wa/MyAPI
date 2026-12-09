@@ -20,15 +20,7 @@ public class MaterialsTable : IMaterials
         );
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа Materials
-    private readonly SqliteExecutor<Materials> _executor;
-
-    public MaterialsTable(SqliteExecutor<Materials> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException)
+    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException — далее будут вызывать DAO.Instance)
     public bool Add(Materials material) => throw new NotImplementedException();
     public Materials? GetById(int catalogId) => throw new NotImplementedException();
     public List<Materials> GetAll() => throw new NotImplementedException();

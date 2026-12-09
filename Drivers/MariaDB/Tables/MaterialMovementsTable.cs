@@ -20,15 +20,7 @@ public class MaterialMovementsTable : IMaterialMovements
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа MaterialMovements
-    private readonly MariaDbExecutor<MaterialMovements> _executor;
-
-    public MaterialMovementsTable(MariaDbExecutor<MaterialMovements> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса IMaterialMovements (пока заглушки с NotImplementedException)
+    // Методы интерфейса IMaterialMovements (пока заглушки с NotImplementedException — далее будут вызывать DAO.Instance)
     public bool Add(MaterialMovements movement) => throw new NotImplementedException();
     public MaterialMovements? GetById(int recordId) => throw new NotImplementedException();
     public List<MaterialMovements> GetAll() => throw new NotImplementedException();

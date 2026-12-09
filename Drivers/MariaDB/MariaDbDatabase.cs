@@ -1,70 +1,72 @@
 using System.Data;
 using MySqlConnector;
-using MyAPP.Common.DB.Entity;
 using MyAPP.Common.DB.IDBUnits;
 using MyAPP.Drivers.MariaDB.Tables;
 
+// Пространство имён (логический «адрес» кода), отделяющее драйвер MariaDB от драйвера SQLite
 namespace MyAPP.Drivers.MariaDB;
 
-
-// Главный класс работы с БД MariaDB (реализует общий интерфейс IDatabase из проекта Common).
-// Выступает «контекстом» базы: хранит эталонное подключение, создаёт объекты таблиц и управляет жизненным циклом ресурсов.
+// Главный класс работы с БД MariaDB.
+// Program.cs поэтому может работать с ним так же, как с SqliteDatabase, не зная деталей MariaDB.
 public class MariaDbDatabase : IDatabase
 {
-    // эталонное подключение (readonly — ссылку нельзя перезаписать после конструктора); используется для .Clone() при каждом запросе
-    private readonly MySqlConnection _prototypeConnection;
-    // Флаг освобождения ресурсов (0 — активно, 1 — уже вызван Release/Dispose; int нужен для потокобезопасного Interlocked)
-    private int _released;
-    // Счётчик выполняемых прямо сейчас операций с БД, чтобы при закрытии дождаться их завершения
-    private int _activeOperations;
+    // Приватное поле хранения строки подключения (сервер, имя БД, логин, пароль).
+    // 'readonly' запрещает перезаписывать это поле где-либо после завершения конструктора.
+    // Сохраняется здесь, чтобы метод TestConnection() мог создать отдельное пробное подключение.
+    private readonly string _connectionString;
 
-    // Свойства только для чтения (get) — доступ к таблицам через общие интерфейсы (код вне драйвера не зависит от MariaDB)
-    public IUnitsMeasure UnitsMeasure { get; }
-    public ICounterparties Counterparties { get; }
-    public IMaterials Materials { get; }
-    public IDocuments Documents { get; }
-    public IMaterialMovements MaterialMovements { get; }
+    // Свойства доступа к таблицам БД (только для чтения, без 'set').
+    // Стрелка '=>' — сокращённая запись блока 'get { return new ...Table(); }':
+    // при каждом обращении (например, database.Materials) возвращается новый лёгкий объект таблицы,
+    // который внутри себя работает через общий DAO.Instance. Тип свойства — интерфейс (IMaterials и др.), а не сам класс таблицы.
+    public IUnitsMeasure UnitsMeasure => new UnitsMeasureTable();
+    public ICounterparties Counterparties => new CounterpartiesTable();
+    public IMaterials Materials => new MaterialsTable();
+    public IDocuments Documents => new DocumentsTable();
+    public IMaterialMovements MaterialMovements => new MaterialMovementsTable();
 
-    // Конструктор: принимает строку подключения, проверяет её на пустоту и инициализирует все таблицы общим исполнителем запросов
+    // Конструктор класса: вызывается автоматически при создании объекта через 'new MariaDbDatabase(connectionString)'.
+    // В отличие от SQLite, значение по умолчанию здесь не задано — строку подключения обязательно нужно передать из appsettings.json.
     public MariaDbDatabase(string connectionString)
     {
+        // IsNullOrWhiteSpace проверяет, что строка не null, не пустая "" и не состоит из одних пробелов
         if (string.IsNullOrWhiteSpace(connectionString))
+            // Выбрасываем исключение (останавливаем создание объекта с понятным сообщением);
+            // nameof(connectionString) превращает имя переменной в строку "connectionString" (удобно при отладке)
             throw new ArgumentException("Строка подключения MariaDB не может быть пустой.", nameof(connectionString));
 
-        _prototypeConnection = new MySqlConnection(connectionString);
-
-        // Каждая таблица получает свой экземпляр MariaDbExecutor<ТипСущности> и ссылки на методы учёта активных операций
-        UnitsMeasure = new UnitsMeasureTable(new MariaDbExecutor<UnitsMeasure>(_prototypeConnection, BeginOperation, EndOperation));
-        Counterparties = new CounterpartiesTable(new MariaDbExecutor<Counterparties>(_prototypeConnection, BeginOperation, EndOperation));
-        Materials = new MaterialsTable(new MariaDbExecutor<Materials>(_prototypeConnection, BeginOperation, EndOperation));
-        Documents = new DocumentsTable(new MariaDbExecutor<Documents>(_prototypeConnection, BeginOperation, EndOperation));
-        MaterialMovements = new MaterialMovementsTable(new MariaDbExecutor<MaterialMovements>(_prototypeConnection, BeginOperation, EndOperation));
+        _connectionString = connectionString;
+        // Вызываем статический метод Initialize класса DAO, чтобы создать единственный экземпляр DAO.Instance для всех таблиц MariaDB
+        DAO.Initialize(connectionString);
     }
 
-    // Проверяет, удаётся ли открыть соединение с MariaDB (возвращает true при успехе или false при любой ошибке)
+    // TestConnection («проверить соединение») — проверяет, удаётся ли подключиться к серверу MariaDB.
+    // Возвращает bool: true, если подключение открылось; false, если сервер недоступен или данные неверны.
     public bool TestConnection()
     {
-        BeginOperation();
+        // try / catch перехватывает любые сетевые/авторизационные ошибки, чтобы проверка вернула false, а не обрушила программу
         try
         {
-            using var connection = _prototypeConnection.Clone();
+            // 'using var' создаёт пробное подключение и автоматически закрывает/удаляет его при выходе из блока try
+            using var connection = new MySqlConnection(_connectionString);
             connection.Open();
+            // Сравниваем текущее состояние подключения (State) с константой ConnectionState.Open
             return connection.State == ConnectionState.Open;
         }
         catch
         {
+            // При любом исключении возвращаем false
             return false;
-        }
-        finally
-        {
-            EndOperation();
         }
     }
 
-    // Создаёт таблицы в БД, если они ещё не существуют (вызывается при старте приложения)
+    // Initialize («инициализировать») — подготавливает БД MariaDB при старте приложения ('void' — метод ничего не возвращает).
+    // Вызывается в Program.cs перед запуском веб-сервера и создаёт таблицы через DAO.Instance, если их ещё нет.
     public void Initialize()
     {
-        // Порядок создания учитывает зависимости внешних ключей
+        // string[] — массив строк (записан в компактном синтаксисе '[ ... ]').
+        // Порядок создания таблиц важен из-за внешних ключей (FOREIGN KEY):
+        // сначала справочники (units_measure, counterparties), затем зависящие от них materials и documents, и в конце material_movements.
         string[] createScripts =
         [
             UnitsMeasureTable.CreateSql,
@@ -74,55 +76,22 @@ public class MariaDbDatabase : IDatabase
             MaterialMovementsTable.CreateSql
         ];
 
-        BeginOperation();
-        try
+        // foreach перебирает все строки из массива createScripts по очереди (var сам выводит тип string)
+        foreach (var sql in createScripts)
         {
-            using var connection = _prototypeConnection.Clone();
-            connection.Open();
-
-            foreach (var sql in createScripts)
-            {
-                using var command = connection.CreateCommand();
-                command.CommandText = sql;
-                command.ExecuteNonQuery();
-            }
-        }
-        finally
-        {
-            EndOperation();
+            // Отправляем каждый CREATE TABLE-скрипт на выполнение через единственный экземпляр DAO
+            DAO.Instance.ExecuteNonQuery(sql);
         }
     }
 
-    // Фиксирует начало операции с БД: увеличивает счётчик потокобезопасно и проверяет, не закрыт ли уже контекст БД
-    internal void BeginOperation()
-    {
-        Interlocked.Increment(ref _activeOperations);
-        if (Volatile.Read(ref _released) != 0)
-        {
-            Interlocked.Decrement(ref _activeOperations);
-            throw new ObjectDisposedException(nameof(MariaDbDatabase));
-        }
-    }
-
-    // Фиксирует завершение операции с БД (уменьшает счётчик активных запросов)
-    internal void EndOperation()
-    {
-        Interlocked.Decrement(ref _activeOperations);
-    }
-
-    // Безопасно освобождает ресурсы при остановке приложения: ждёт завершения текущих операций и удаляет эталонное соединение
+    // Release («освободить») — метод, обязательный по контракту интерфейса IDatabase; вызывается при остановке приложения в Program.cs.
+    // Оставлен пустым, так как DAO открывает и сразу закрывает соединение внутри каждого запроса (в try/finally) и не держит открытых подключений.
     public void Release()
     {
-        // Interlocked.Exchange атомарно меняет _released на 1 и возвращает старое значение; если уже было != 0, выходим (защита от повторного вызова)
-        if (Interlocked.Exchange(ref _released, 1) != 0)
-            return;
-
-        // Активно ждём, пока все запущенные операции не вызовут EndOperation() и счётчик не обнулится
-        SpinWait.SpinUntil(() => Volatile.Read(ref _activeOperations) == 0);
-        _prototypeConnection.Dispose();
     }
 
-    // Стандартный метод интерфейса IDisposable (делегирует освобождение в Release)
+    // Dispose («утилизировать») — метод стандартного интерфейса IDisposable (от которого унаследован IDatabase).
+    // Нужен для работы с конструкцией 'using', в данном случае просто перенаправляет вызов в Release().
     public void Dispose()
     {
         Release();

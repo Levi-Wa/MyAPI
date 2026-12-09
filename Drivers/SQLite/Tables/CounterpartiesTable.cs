@@ -15,16 +15,7 @@ public class CounterpartiesTable : ICounterparties
         );
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа Counterparties
-    private readonly SqliteExecutor<Counterparties> _executor;
-
-    // Конструктор получает готовый _executor (передаётся из SqliteDatabase)
-    public CounterpartiesTable(SqliteExecutor<Counterparties> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса ICounterparties: пока стоят заглушки (NotImplementedException означает «метод ещё не реализован»)
+    // Методы интерфейса ICounterparties: пока стоят заглушки (далее будут вызывать DAO.Instance; NotImplementedException означает «метод ещё не реализован»)
     public bool Add(Counterparties counterparty) => throw new NotImplementedException();
     public Counterparties? GetById(int counterpartyId) => throw new NotImplementedException();
     public List<Counterparties> GetAll() => throw new NotImplementedException();

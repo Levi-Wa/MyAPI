@@ -20,15 +20,7 @@ public class MaterialsTable : IMaterials
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         """;
 
-    // Исполнитель SQL-запросов для сущностей типа Materials
-    private readonly MariaDbExecutor<Materials> _executor;
-
-    public MaterialsTable(MariaDbExecutor<Materials> executor)
-    {
-        _executor = executor ?? throw new ArgumentNullException(nameof(executor));
-    }
-
-    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException)
+    // Методы интерфейса IMaterials (пока заглушки с NotImplementedException — далее будут вызывать DAO.Instance)
     public bool Add(Materials material) => throw new NotImplementedException();
     public Materials? GetById(int catalogId) => throw new NotImplementedException();
     public List<Materials> GetAll() => throw new NotImplementedException();

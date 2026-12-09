@@ -1,80 +1,79 @@
 using System.Data;
 using Microsoft.Data.Sqlite;
-using MyAPP.Common.DB.Entity;
 using MyAPP.Common.DB.IDBUnits;
 using MyAPP.Drivers.SQLite.Tables;
 
+// Пространство имён (логический «адрес» кода), отделяющее драйвер SQLite от драйвера MariaDB
 namespace MyAPP.Drivers.SQLite;
 
-// Главный класс работы с БД SQLite (реализует общий интерфейс IDatabase из проекта Common).
-// Хранит строку подключения к файлу БД и единый Mutex для последовательного выполнения всех операций (SQLite плохо переносит одновременную запись из разных потоков).
+// Главный класс работы с БД SQLite.
+// Program.cs поэтому  может работать с ним так же, как с MariaDbDatabase, не зная деталей SQLite.
 public class SqliteDatabase : IDatabase
 {
-    // Строка подключения, например "Data Source=warehouse.db" (readonly — задаётся только в конструкторе)
+    // Приватное поле хранения строки подключения, например "Data Source=warehouse.db".
+    // 'readonly' запрещает перезаписывать это поле где-либо после завершения конструктора.
+    // Сохраняется здесь, чтобы метод TestConnection() мог создать отдельное пробное подключение.
     private readonly string _connectionString;
-    // Общий мьютекс на всю БД SQLite: гарантирует, что в один момент времени с файлом БД работает только один поток
-    private readonly Mutex _mutex = new(false);
-    // Флаг освобождения (0 — работает, 1 — закрывается) и счётчик активных операций для безопасного завершения
-    private int _released;
-    private int _activeOperations;
 
-    // Свойства только для чтения (get) — предоставляют таблицы через единые интерфейсы из Common
-    public IUnitsMeasure UnitsMeasure { get; }
-    public ICounterparties Counterparties { get; }
-    public IMaterials Materials { get; }
-    public IDocuments Documents { get; }
-    public IMaterialMovements MaterialMovements { get; }
+    // Свойства доступа к таблицам БД (только для чтения, без 'set').
+    // Стрелка '=>' — сокращённая запись блока 'get { return new ...Table(); }':
+    // при каждом обращении (например, database.Materials) возвращается новый лёгкий объект таблицы,
+    // который внутри себя работает через общий DAO.Instance. Тип свойства — интерфейс (IMaterials и др.), а не сам класс таблицы.
+    public IUnitsMeasure UnitsMeasure => new UnitsMeasureTable();
+    public ICounterparties Counterparties => new CounterpartiesTable();
+    public IMaterials Materials => new MaterialsTable();
+    public IDocuments Documents => new DocumentsTable();
+    public IMaterialMovements MaterialMovements => new MaterialMovementsTable();
 
-    // Конструктор со значением по умолчанию: если строку не передали, используется файл "warehouse.db"
+    // Конструктор класса: вызывается автоматически при создании объекта через 'new SqliteDatabase(...)'.
+    // '= "Data Source=warehouse.db"' — значение по умолчанию: если при вызове аргумент не передать, БД создастся в файле warehouse.db.
     public SqliteDatabase(string connectionString = "Data Source=warehouse.db")
     {
+        // IsNullOrWhiteSpace проверяет, что строка не null, не пустая ""
         if (string.IsNullOrWhiteSpace(connectionString))
+            // Выбрасываем исключение (останавливаем создание объекта с понятным сообщением);
+            // nameof(connectionString) превращает имя переменной в строку "connectionString" (удобно при отладке)
             throw new ArgumentException("Строка подключения SQLite не может быть пустой.", nameof(connectionString));
 
         _connectionString = connectionString;
-
-        // Каждая таблица получает свой SqliteExecutor<ТипСущности> с общими строкой подключения, мьютексом и методами учёта операций
-        UnitsMeasure = new UnitsMeasureTable(new SqliteExecutor<UnitsMeasure>(_connectionString, _mutex, BeginOperation, EndOperation));
-        Counterparties = new CounterpartiesTable(new SqliteExecutor<Counterparties>(_connectionString, _mutex, BeginOperation, EndOperation));
-        Materials = new MaterialsTable(new SqliteExecutor<Materials>(_connectionString, _mutex, BeginOperation, EndOperation));
-        Documents = new DocumentsTable(new SqliteExecutor<Documents>(_connectionString, _mutex, BeginOperation, EndOperation));
-        MaterialMovements = new MaterialMovementsTable(new SqliteExecutor<MaterialMovements>(_connectionString, _mutex, BeginOperation, EndOperation));
+        // Вызываем статический метод Initialize класса DAO, чтобы создать единственный экземпляр DAO.Instance для всех таблиц SQLite
+        DAO.Initialize(connectionString);
     }
 
-    // Проверяет доступность файла SQLite (под мьютексом открывает соединение и возвращает true, если оно открылось)
+    // TestConnection («проверить соединение») — проверяет, удаётся ли открыть файл SQLite.
+    // Возвращает bool: true, если подключение открылось; false, если произошла любая ошибка.
     public bool TestConnection()
     {
-        BeginOperation();
+        // try / catch перехватывает возможные ошибки (например, неверный путь к файлу или нет прав доступа), чтобы программа не упала
         try
         {
-            _mutex.WaitOne();
-            try
-            {
-                using var connection = new SqliteConnection(_connectionString);
-                connection.Open();
-                return connection.State == ConnectionState.Open;
-            }
-            catch
-            {
-                return false;
-            }
-            finally
-            {
-                _mutex.ReleaseMutex();
-            }
+            // 'using var' создаёт пробное подключение и автоматически закрывает/удаляет его при выходе из блока try
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+            // Сравниваем текущее состояние подключения (State) с константой ConnectionState.Open
+            return connection.State == ConnectionState.Open;
         }
-        finally
+        catch
         {
-            EndOperation();
+            // При любом исключении возвращаем false вместо падения приложения
+            return false;
         }
     }
 
-    // Инициализирует БД SQLite: включает важные настройки PRAGMA и создаёт таблицы при первом запуске
+    // Initialize («инициализировать») — подготавливает БД SQLite при старте приложения ('void' — метод ничего не возвращает).
+    // Вызывается в Program.cs перед запуском веб-сервера: применяет настройки PRAGMA и создаёт таблицы через DAO.Instance.
     public void Initialize()
     {
-        // Порядок создания учитывает зависимости внешних ключей
+        // string[] — массив строк (записан в компактном синтаксисе '[ ... ]').
+        // Порядок создания таблиц важен из-за внешних ключей (FOREIGN KEY):
+        // сначала справочники (units_measure, counterparties), затем зависящие от них materials и documents, и в конце material_movements.
+        // Первая строка — специальные настройки SQLite (PRAGMA):
+        //   foreign_keys = ON — включает проверку внешних ключей (по умолчанию в SQLite выключена);
+        //   journal_mode = WAL — режим журнала Write-Ahead Logging для более быстрой и надёжной работы с файлом БД;
+        //   busy_timeout = 5000 — ждать до 5000 мс (5 сек), если файл БД временно занят, вместо мгновенной ошибки.
         string[] createScripts =
         [
+            "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
             UnitsMeasureTable.CreateSql,
             CounterpartiesTable.CreateSql,
             MaterialsTable.CreateSql,
@@ -82,68 +81,22 @@ public class SqliteDatabase : IDatabase
             MaterialMovementsTable.CreateSql
         ];
 
-        BeginOperation();
-        try
+        // foreach перебирает все строки из массива createScripts по очереди (var сам выводит тип string)
+        foreach (var sql in createScripts)
         {
-            _mutex.WaitOne();
-            try
-            {
-                using var connection = new SqliteConnection(_connectionString);
-                connection.Open();
-
-                // Включаем проверку внешних ключей (foreign_keys), режим журнала WAL (для более надёжной работы) и ожидание блокировки до 5000 мс
-                using (var pragma = connection.CreateCommand())
-                {
-                    pragma.CommandText = "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;";
-                    pragma.ExecuteNonQuery();
-                }
-
-                foreach (var sql in createScripts)
-                {
-                    using var command = connection.CreateCommand();
-                    command.CommandText = sql;
-                    command.ExecuteNonQuery();
-                }
-            }
-            finally
-            {
-                _mutex.ReleaseMutex();
-            }
-        }
-        finally
-        {
-            EndOperation();
+            // Отправляем каждую SQL-команду на выполнение через единственный экземпляр DAO
+            DAO.Instance.ExecuteNonQuery(sql);
         }
     }
 
-    // Потокобезопасно регистрирует начало операции (если БД уже закрыта, выбрасывает ObjectDisposedException)
-    internal void BeginOperation()
-    {
-        Interlocked.Increment(ref _activeOperations);
-        if (Volatile.Read(ref _released) != 0)
-        {
-            Interlocked.Decrement(ref _activeOperations);
-            throw new ObjectDisposedException(nameof(SqliteDatabase));
-        }
-    }
-
-    // Потокобезопасно регистрирует завершение операции
-    internal void EndOperation()
-    {
-        Interlocked.Decrement(ref _activeOperations);
-    }
-
-    // Освобождает ресурсы при завершении работы приложения: ждёт окончания активных запросов и уничтожает _mutex
+    // Release («освободить») — метод, обязательный по контракту интерфейса IDatabase; вызывается при остановке приложения в Program.cs.
+    // Оставлен пустым, так как DAO открывает и сразу закрывает соединение внутри каждого запроса (в try/finally) и не держит открытых подключений.
     public void Release()
     {
-        if (Interlocked.Exchange(ref _released, 1) != 0)
-            return;
-
-        SpinWait.SpinUntil(() => Volatile.Read(ref _activeOperations) == 0);
-        _mutex.Dispose();
     }
 
-    // Стандартный метод IDisposable (вызывает Release)
+    // Dispose («утилизировать») — метод стандартного интерфейса IDisposable (от которого унаследован IDatabase).
+    // Нужен для работы с конструкцией 'using', в данном случае просто перенаправляет вызов в Release().
     public void Dispose()
     {
         Release();

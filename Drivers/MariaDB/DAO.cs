@@ -6,7 +6,7 @@ namespace MyAPP.Drivers.MariaDB;
 
 // DAO (Data Access Object — «объект доступа к данным»): обёртка для централизованного подключения к MariaDB и выполнения SQL-запросов.
 // Реализует паттерн «Одиночка» (Singleton) — в программе хранится один общий экземпляр через DAO.Instance.
-// Примечание: в текущей версии проекта таблицы используют MariaDbExecutor<T>, а этот класс пока не подключён и служит заготовкой/альтернативой.
+// Инициализируется в MariaDbDatabase и используется при создании и работе с таблицами.
 public class DAO
 {
     // Единственный экземпляр DAO на всё приложение (static — общий для всего класса; знак '?' означает, что до инициализации здесь может быть null)
@@ -135,37 +135,6 @@ public class DAO
 
         // Если строк не найдено, возвращаем null
         return null;
-    }
-
-    // ReadSingle (вторая перегрузка — с теми же именем, но другим набором параметров) для скалярных запросов.
-    // «Скалярный» (Scalar) = одно одиночное значение (число, дата, сумма): например COUNT(*), SUM(income), MAX(id).
-    // Ограничение 'where T : struct' — только значимые типы (int, decimal, DateTime); Nullable<T> (или T?) позволяет вернуть null, если БД вернула пустоту.
-    public Nullable<T> ReadSingle<T>(string query, List<MySqlParameter>? parameters = null) where T : struct
-    {
-        T? result = null;
-        object? dbValue = null;
-        MySqlCommand cmd = GetCommand(query, parameters);
-
-        connectionMutex.WaitOne();
-        try
-        {
-            connection.Open();
-            // cmd.ExecuteScalar() — встроенный метод драйвера БД: возвращает только ОДНО значение (первую ячейку первой строки результата), игнорируя остальное
-            dbValue = cmd.ExecuteScalar();
-        }
-        finally
-        {
-            connection.Close();
-            connectionMutex.ReleaseMutex();
-        }
-
-        // Проверяем, что вернулось реальное значение: не null в C# и не SQL-значение NULL (в ADO.NET оно представляется как DBNull.Value)
-        if (dbValue != null && dbValue != DBNull.Value)
-        {
-            // Convert.ChangeType принудительно переводит полученное значение к ожидаемому типу T (например, из Int64 в int или decimal)
-            result = (T)Convert.ChangeType(dbValue, typeof(T));
-        }
-        return result;
     }
 
     // ExecuteNonQuery («выполнить НЕ-выборку») — для SQL-команд, которые изменяют данные или структуру, а не возвращают таблицу строк:
