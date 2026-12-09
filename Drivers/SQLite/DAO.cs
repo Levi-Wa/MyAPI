@@ -29,9 +29,6 @@ public class DAO
         connectionMutex = new Mutex();
     }
 
-    // Защищённое свойство (protected — видно внутри этого класса и в его наследниках). '=>' — короткая запись get, возвращающая DAO.Instance
-    protected DAO Dao => DAO.Instance;
-
     // Публичная точка доступа к единственному экземпляру DAO (свойство только с get — чтение без возможности перезаписи извне)
     public static DAO Instance
     {
@@ -50,10 +47,13 @@ public class DAO
         }
     }
 
-    // Вспомогательный метод для сборки SQL-команды из текста запроса (query) и необязательного списка параметров (parameters = null)
+    // GetCommand («получить команду») — вспомогательный метод: собирает объект SQL-команды из строки запроса и параметров.
+    // query («запрос») — текст SQL; parameters («параметры») — список значений вроде @id (знак '?' и '= null' делают его необязательным).
     private SqliteCommand GetCommand(string query, List<SqliteParameter>? parameters = null)
     {
+        // CreateCommand («создать команду») — создаёт пустую команду, привязанную к текущему подключению
         SqliteCommand cmd = connection.CreateCommand();
+        // CommandText («текст команды») — записываем сам SQL-запрос внутрь команды
         cmd.CommandText = query;
         // Если параметры переданы, прикрепляем каждый к команде (это защищает от SQL-инъекций и корректно передаёт значения)
         if (parameters != null)
@@ -66,32 +66,38 @@ public class DAO
         return cmd;
     }
 
-    // Выполняет SQL-запрос SELECT и возвращает список объектов типа T (обобщённый тип <T> подставляется при вызове, например Materials)
-    // mapper — переданная функция, которая берёт строку из SqliteDataReader и превращает её в готовый C#-объект типа T
+    // ExecuteReader («выполнить чтение таблицы») — название метода класса DAO (перекликается со встроенным cmd.ExecuteReader()).
+    // Используется для SQL-запросов SELECT, когда в ответ приходит 0, 1 или много строк.
+    //   1) string query — строка с SQL-запросом;
+    //   2) Func<SqliteDataReader, T> mapper — «функция-маппер» (принимает строку из БД и возвращает готовый объект типа T, например Materials);
+    //   3) List<SqliteParameter>? parameters = null — необязательный список параметров для SQL (по умолчанию равен null).
     public List<T> ExecuteReader<T>(string query, Func<SqliteDataReader, T> mapper, List<SqliteParameter>? parameters = null)
     {
         // var — компилятор сам определяет тип переменной (здесь это List<T>)
         var result = new List<T>();
         SqliteCommand cmd = GetCommand(query, parameters);
 
-        // Занимаем мьютекс: если другой поток уже выполняет запрос, текущий поток будет ждать своей очереди
+        // WaitOne («подождать один [сигнал]») — занимает мьютекс: если другой поток уже работает с БД, текущий поток ждёт своей очереди
         connectionMutex.WaitOne();
         try
         {
             connection.Open();
-            // using автоматически закроет reader после выхода из блока и освободит ресурсы БД
+            // cmd.ExecuteReader() — встроенный метод драйвера БД: отправляет SELECT и возвращает «читателя» (SqliteDataReader) для построчного чтения.
+            // using автоматически закроет reader после выхода из блока и освободит ресурсы БД.
             using (var reader = cmd.ExecuteReader())
             {
-                // Читаем результат построчно, пока в ответе от БД есть записи
+                // reader.Read() сдвигает курсор на следующую строку; возвращает true, пока строки ещё есть
                 while (reader.Read())
                 {
+                    // Вызываем переданную функцию mapper, превращаем строку БД в объект T и добавляем в итоговый список
                     result.Add(mapper(reader));
                 }
             }
         }
         finally
         {
-            // Блок finally выполняется всегда (даже при ошибке в try), чтобы соединение закрылось и мьютекс не остался заблокированным
+            // Блок finally выполняется всегда (даже при ошибке в try), чтобы соединение закрылось и мьютекс не остался заблокированным.
+            // ReleaseMutex («отпустить мьютекс») — освобождает очередь для следующего потока.
             connection.Close();
             connectionMutex.ReleaseMutex();
         }
@@ -99,8 +105,9 @@ public class DAO
         return result;
     }
 
-    // Выполняет SELECT и возвращает одну запись в виде объекта класса T или null, если ничего не найдено
-    // Ограничение 'where T : class' требует, чтобы T был ссылочным типом (классом), иначе нельзя было бы вернуть null как 'T?'
+    // ReadSingle («прочитать одну запись») — вариант для SELECT, когда нужна только ОДНА строка (например, поиск по ID), или null, если ничего нет.
+    // В отличие от ExecuteReader возвращает не List<T>, а один объект 'T?'.
+    // Ограничение 'where T : class' требует, чтобы T был классом (ссылочным типом), иначе нельзя было бы вернуть null как 'T?'.
     public T? ReadSingle<T>(string query, Func<SqliteDataReader, T> mapper, List<SqliteParameter>? parameters = null) where T : class
     {
         SqliteCommand cmd = GetCommand(query, parameters);
@@ -109,6 +116,7 @@ public class DAO
         try
         {
             connection.Open();
+            // Встроенный cmd.ExecuteReader() открывает поток строк ответа
             using (var reader = cmd.ExecuteReader())
             {
                 // Берём только первую найденную строку (if вместо while) и сразу преобразуем её через mapper
@@ -128,8 +136,9 @@ public class DAO
         return null;
     }
 
-    // Перегрузка ReadSingle для скалярных запросов (например COUNT(*), SUM(...) и т.п.), возвращающих одно простое значение (число, дату и др.)
-    // Ограничение 'where T : struct' — только значимые типы (int, decimal, DateTime); Nullable<T> (или T?) позволяет вернуть null, если БД вернула пустоту
+    // ReadSingle (вторая перегрузка — с теми же именем, но другим набором параметров) для скалярных запросов.
+    // «Скалярный» (Scalar) = одно одиночное значение (число, дата, сумма): например COUNT(*), SUM(income), MAX(id).
+    // Ограничение 'where T : struct' — только значимые типы (int, decimal, DateTime); Nullable<T> (или T?) позволяет вернуть null, если БД вернула пустоту.
     public Nullable<T> ReadSingle<T>(string query, List<SqliteParameter>? parameters = null) where T : struct
     {
         T? result = null;
@@ -140,7 +149,7 @@ public class DAO
         try
         {
             connection.Open();
-            // ExecuteScalar возвращает одно значение — первую колонку первой строки результата
+            // cmd.ExecuteScalar() — встроенный метод драйвера БД: возвращает только ОДНО значение (первую ячейку первой строки результата), игнорируя остальное
             dbValue = cmd.ExecuteScalar();
         }
         finally
@@ -152,13 +161,14 @@ public class DAO
         // Проверяем, что вернулось реальное значение: не null в C# и не SQL-значение NULL (в ADO.NET оно представляется как DBNull.Value)
         if (dbValue != null && dbValue != DBNull.Value)
         {
-            // Приводим полученное значение к нужному типу T (например, из Int64 в int или decimal)
+            // Convert.ChangeType принудительно переводит полученное значение к ожидаемому типу T (например, из Int64 в int или decimal)
             result = (T)Convert.ChangeType(dbValue, typeof(T));
         }
         return result;
     }
 
-    // Выполняет SQL-команду, которая не возвращает строки данных (INSERT, UPDATE, DELETE, CREATE TABLE и т.д.)
+    // ExecuteNonQuery («выполнить НЕ-выборку») — для SQL-команд, которые изменяют данные или структуру, а не возвращают таблицу строк:
+    // INSERT (добавление), UPDATE (изменение), DELETE (удаление), CREATE TABLE (создание таблицы).
     public void ExecuteNonQuery(string query, List<SqliteParameter>? parameters = null)
     {
         SqliteCommand cmd = GetCommand(query, parameters);
@@ -166,6 +176,7 @@ public class DAO
         try
         {
             connection.Open();
+            // cmd.ExecuteNonQuery() — встроенный метод драйвера БД: просто выполняет SQL-команду без чтения строк ответа
             cmd.ExecuteNonQuery();
         }
         finally
