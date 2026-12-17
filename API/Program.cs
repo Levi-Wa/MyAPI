@@ -9,6 +9,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 // Подключаем генерацию OpenAPI-документации (описание маршрутов API)
 builder.Services.AddOpenApi();
+// Регистрируем контроллеры из папки Controllers в контейнере сервисов
+builder.Services.AddControllers();
 
 // Получаем выбранную БД через Singleton DAO (он сам читает config/config.json, загружает нужную DLL и создаёт IDatabase)
 IDatabase database = DAO.Instance;
@@ -58,6 +60,9 @@ app.MapGet("/weatherforecast", () =>
 
 // Инициализация структуры таблиц БД до приёма HTTP-запросов
 database.Initialize();
+
+// Подключаем маршруты всех контроллеров из папки Controllers (атрибуты [Route], [HttpGet], [HttpPost] и др.)
+app.MapControllers();
 
 // Запускаем веб-сервер и начинаем слушать входящие HTTP-запросы (блокирует поток до завершения программы)
 app.Run();
