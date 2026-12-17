@@ -132,3 +132,4 @@ D:\С#\MyAPI\MyAPI\API\obj\Debug\net10.0\refint\API.dll
 D:\С#\MyAPI\MyAPI\API\obj\Debug\net10.0\API.pdb
 D:\С#\MyAPI\MyAPI\API\obj\Debug\net10.0\API.genruntimeconfig.cache
 D:\С#\MyAPI\MyAPI\API\obj\Debug\net10.0\ref\API.dll
+D:\С#\MyAPI\MyAPI\API\bin\Debug\net10.0\config\config.json

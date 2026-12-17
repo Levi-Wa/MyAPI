@@ -1,4 +1,3 @@
-// Подключение библиотеки Microsoft.Data.Sqlite для работы с базой данных SQLite (файловая БД без отдельного сервера)
 using Microsoft.Data.Sqlite;
 
 // Пространство имён (логическая группа кода), разделяющее драйверы SQLite и MariaDB, чтобы классы с одинаковым именем DAO не конфликтовали
@@ -42,7 +41,7 @@ public class DAO
             else
             {
                 // Иначе останавливаем выполнение с понятной ошибкой: сначала нужно вызвать DAO.Initialize(...)
-                throw new Exception("Must be initialize first!");
+                throw new Exception("Сначала необходимо выполнить инициализацию!");
             }
         }
     }

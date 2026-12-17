@@ -1,0 +1,21 @@
+{
+  "DBType": 0,
+  "DBDriver": [
+    {
+      "LIB": "SQLite.dll",
+      "DBConfig": {
+        "Location": "Base.db"
+      }
+    },
+    {
+      "LIB": "MariaDB.dll",
+      "DBConfig": {
+        "Server": "localhost",
+        "Port": 3306,
+        "Database": "maria",
+        "User": "admin",
+        "Password": "1234"
+      }
+    }
+  ]
+}

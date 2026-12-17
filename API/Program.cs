@@ -1,7 +1,6 @@
-// Подключаем общий интерфейс БД (IDatabase) и обе реализации драйверов (MariaDB и SQLite)
+// Подключаем Singleton DAO из папки Singletons и общий интерфейс БД (IDatabase)
+using MyAPP.API.Singletons;
 using MyAPP.Common.DB.IDBUnits;
-using MyAPP.Drivers.MariaDB;
-using MyAPP.Drivers.SQLite;
 
 // Создаём строитель веб-приложения ASP.NET Core (читает appsettings.json, аргументы args и настраивает сервисы)
 var builder = WebApplication.CreateBuilder(args);
@@ -11,15 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Подключаем генерацию OpenAPI-документации (описание маршрутов API)
 builder.Services.AddOpenApi();
 
-// Выбор драйвера БД из конфигурации appsettings.json (секция "Database:Provider"; '??' подставляет "SQLite", если значение не задано)
-var provider = builder.Configuration["Database:Provider"] ?? "SQLite";
-// Тернарный оператор 'условие ? если_да : если_нет' — создаёт либо MariaDbDatabase, либо SqliteDatabase, но хранит в общей переменной типа IDatabase
-IDatabase database = provider.Equals("MariaDB", StringComparison.OrdinalIgnoreCase)
-    ? new MariaDbDatabase(
-        builder.Configuration.GetConnectionString("MariaDB")
-        ?? throw new InvalidOperationException("ConnectionStrings:MariaDB is not configured."))
-    : new SqliteDatabase(
-        builder.Configuration.GetConnectionString("SQLite") ?? "Data Source=warehouse.db");
+// Получаем выбранную БД через Singleton DAO (он сам читает config/config.json, загружает нужную DLL и создаёт IDatabase)
+IDatabase database = DAO.Instance;
 
 // Регистрируем выбранную БД в контейнере зависимостей (DI) как Singleton — один общий экземпляр IDatabase на всё время работы сервера
 builder.Services.AddSingleton<IDatabase>(database);
