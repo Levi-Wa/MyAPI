@@ -1,8 +1,5 @@
-// Подключаем атрибуты и классы ASP.NET Core MVC (ControllerBase, ActionResult, HttpGet/Post/Put/Delete и др.)
 using Microsoft.AspNetCore.Mvc;
-// Подключаем Singleton DAO, через который контроллер получает доступ к активной БД (IDatabase)
 using MyAPP.API.Singletons;
-// Подключаем модель сущности Counterparties из проекта Common
 using MyAPP.Common.DB.Entity;
 
 // Пространство имён для всех API-контроллеров
@@ -27,7 +24,9 @@ public class CounterpartiesController : ControllerBase
     public ActionResult<Counterparties> GetById(int id)
     {
         var item = DAO.Instance.Counterparties.GetById(id);
-        // Если контрагент не найден — возвращаем HTTP 404 Not Found
+        // Если контрагент не найден (item == null):
+        // NotFound(...) возвращает HTTP-ответ 404 Not Found, а 'new { error = ... }' создаёт временный (анонимный) объект,
+        // который ASP.NET Core превратит в JSON вида {"error": "Контрагент с ID 5 не найден."}
         if (item is null)
             return NotFound(new { error = $"Контрагент с ID {id} не найден." });
 
@@ -73,6 +72,12 @@ public class CounterpartiesController : ControllerBase
         // Присваиваем ID из маршрута, чтобы обновить именно указанную запись
         counterparty.CounterpartyId = (uint)id;
 
+        // '!' означает «НЕ» (отрицание логического true/false):
+        //   1) DAO.Instance берёт активную БД (SQLite или MariaDB из config.json);
+        //   2) .Counterparties обращается к таблице контрагентов;
+        //   3) .Update(counterparty) пытается обновить запись и возвращает bool: true — обновлено, false — ID не найден;
+        //   4) '!' превращает false в true, чтобы зайти внутрь if;
+        //   5) NotFound(new { error = $"..." }) возвращает HTTP 404 и анонимный JSON-объект {"error": "Контрагент с ID ... не найден."}.
         if (!DAO.Instance.Counterparties.Update(counterparty))
             return NotFound(new { error = $"Контрагент с ID {id} не найден." });
 
@@ -84,6 +89,8 @@ public class CounterpartiesController : ControllerBase
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {
+        // '!' («НЕ»): если Delete(id) вернул false (записи с таким ID нет),
+        // возвращаем HTTP 404 Not Found с анонимным JSON-объектом {"error": "..."}
         if (!DAO.Instance.Counterparties.Delete(id))
             return NotFound(new { error = $"Контрагент с ID {id} не найден." });
 

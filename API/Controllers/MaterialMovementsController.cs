@@ -1,8 +1,5 @@
-// Подключаем атрибуты и классы ASP.NET Core MVC (ControllerBase, ActionResult, HttpGet/Post/Put/Delete и др.)
 using Microsoft.AspNetCore.Mvc;
-// Подключаем Singleton DAO, через который контроллер получает доступ к активной БД (IDatabase)
 using MyAPP.API.Singletons;
-// Подключаем модель сущности MaterialMovements из проекта Common
 using MyAPP.Common.DB.Entity;
 
 // Пространство имён для всех API-контроллеров
@@ -39,13 +36,21 @@ public class MaterialMovementsController : ControllerBase
         return Ok(DAO.Instance.MaterialMovements.GetByDocument(documentId));
     }
 
-    // GET /api/MaterialMovements/by-catalog/5 (или /by-catalog/СТ-001) — движения по ID материала или каталожному номеру
+    // GET /api/MaterialMovements/by-catalog/5 (или /by-catalog/СТ-001) — движения по ID материала или каталожному номеру.
+    // [HttpGet("by-catalog/{catalogId}")] — обрабатывает GET-запрос; '{catalogId}' без ':int' принимает как числа ("5"), так и текст ("СТ-001"),
+    // а значение из URL автоматически подставляется в параметр 'string catalogId' метода ниже.
     [HttpGet("by-catalog/{catalogId}")]
+    // ActionResult<List<MaterialMovements>> — метод может вернуть либо HTTP-ошибку (например, 400 BadRequest), либо список движений (200 OK)
     public ActionResult<List<MaterialMovements>> GetByCatalog(string catalogId)
     {
+        // Проверяем, что параметр не пустой и не состоит из одних пробелов
         if (string.IsNullOrWhiteSpace(catalogId))
+            // BadRequest(...) возвращает HTTP-статус 400 Bad Request («некорректный запрос») и анонимный JSON-объект {"error": "..."}
             return BadRequest(new { error = "Параметр catalogId не может быть пустым." });
 
+        // DAO.Instance.MaterialMovements.GetByCatalog(catalogId) запрашивает движения из активной БД
+        // (внутри таблицы int.TryParse определит, передан ли числовой ID или строковый артикул),
+        // а Ok(...) упаковывает полученный список в HTTP-ответ 200 OK в формате JSON
         return Ok(DAO.Instance.MaterialMovements.GetByCatalog(catalogId));
     }
 
@@ -56,16 +61,19 @@ public class MaterialMovementsController : ControllerBase
         if (string.IsNullOrWhiteSpace(catalogId))
             return BadRequest(new { error = "Параметр catalogId не может быть пустым." });
 
+        // Возвращаем рассчитанный остаток (число decimal) со статусом 200 OK
         return Ok(DAO.Instance.MaterialMovements.GetBalance(catalogId));
     }
 
-    // GET /api/MaterialMovements/total-income/5?from=2026-01-01&to=2026-12-31 — суммарный приход за период дат
+    // GET /api/MaterialMovements/total-income/5?from=2026-01-01&to=2026-12-31 — суммарный приход за период дат.
+    // {catalogId} берётся из пути URL, а [FromQuery] DateTime from и to — из строки запроса после '?' (?from=...&to=...)
     [HttpGet("total-income/{catalogId}")]
     public ActionResult<decimal> GetTotalIncome(string catalogId, [FromQuery] DateTime from, [FromQuery] DateTime to)
     {
         if (string.IsNullOrWhiteSpace(catalogId))
             return BadRequest(new { error = "Параметр catalogId не может быть пустым." });
 
+        // Проверяем логику периода: дата начала не должна быть позже даты конца, иначе возвращаем 400 Bad Request
         if (from > to)
             return BadRequest(new { error = "Дата начала (from) не может быть больше даты окончания (to)." });
 

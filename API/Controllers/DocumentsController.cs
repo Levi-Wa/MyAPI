@@ -1,11 +1,7 @@
-// Подключаем атрибуты и классы ASP.NET Core MVC (ControllerBase, ActionResult, HttpGet/Post/Put/Delete и др.)
 using Microsoft.AspNetCore.Mvc;
-// Подключаем Singleton DAO, через который контроллер получает доступ к активной БД (IDatabase)
 using MyAPP.API.Singletons;
-// Подключаем модель сущности Documents из проекта Common
 using MyAPP.Common.DB.Entity;
 
-// Пространство имён для всех API-контроллеров
 namespace MyAPP.API.Controllers;
 
 // [ApiController] включает автоматическую валидацию и привязку параметров.
